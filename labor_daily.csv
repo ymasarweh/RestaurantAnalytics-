@@ -1,0 +1,57 @@
+date,day_of_week,role,hours,hourly_rate
+2026-10-12,Mon,Barista Lead,8,24.00
+2026-10-12,Mon,Barista,12,21.00
+2026-10-12,Mon,Toast/Kitchen,6,21.00
+2026-10-12,Mon,Support,2,20.00
+2026-10-13,Tue,Barista Lead,8,24.00
+2026-10-13,Tue,Barista,12,21.00
+2026-10-13,Tue,Toast/Kitchen,6,21.00
+2026-10-13,Tue,Support,3,20.00
+2026-10-14,Wed,Barista Lead,8,24.00
+2026-10-14,Wed,Barista,12,21.00
+2026-10-14,Wed,Toast/Kitchen,6,21.00
+2026-10-14,Wed,Support,2,20.00
+2026-10-15,Thu,Barista Lead,8,24.00
+2026-10-15,Thu,Barista,12,21.00
+2026-10-15,Thu,Toast/Kitchen,5,21.00
+2026-10-15,Thu,Support,2,20.00
+2026-10-16,Fri,Barista Lead,8,24.00
+2026-10-16,Fri,Barista,18,21.00
+2026-10-16,Fri,Toast/Kitchen,7,21.00
+2026-10-16,Fri,Support,5,20.00
+2026-10-17,Sat,Barista Lead,8,24.00
+2026-10-17,Sat,Barista,19,21.00
+2026-10-17,Sat,Toast/Kitchen,8,21.00
+2026-10-17,Sat,Support,5,20.00
+2026-10-18,Sun,Barista Lead,8,24.00
+2026-10-18,Sun,Barista,18,21.00
+2026-10-18,Sun,Toast/Kitchen,9,21.00
+2026-10-18,Sun,Support,5,20.00
+2026-10-19,Mon,Barista Lead,8,24.00
+2026-10-19,Mon,Barista,12,21.00
+2026-10-19,Mon,Toast/Kitchen,7,21.00
+2026-10-19,Mon,Support,2,20.00
+2026-10-20,Tue,Barista Lead,8,24.00
+2026-10-20,Tue,Barista,11,21.00
+2026-10-20,Tue,Toast/Kitchen,7,21.00
+2026-10-20,Tue,Support,2,20.00
+2026-10-21,Wed,Barista Lead,8,24.00
+2026-10-21,Wed,Barista,12,21.00
+2026-10-21,Wed,Toast/Kitchen,5,21.00
+2026-10-21,Wed,Support,3,20.00
+2026-10-22,Thu,Barista Lead,8,24.00
+2026-10-22,Thu,Barista,12,21.00
+2026-10-22,Thu,Toast/Kitchen,6,21.00
+2026-10-22,Thu,Support,2,20.00
+2026-10-23,Fri,Barista Lead,8,24.00
+2026-10-23,Fri,Barista,18,21.00
+2026-10-23,Fri,Toast/Kitchen,8,21.00
+2026-10-23,Fri,Support,5,20.00
+2026-10-24,Sat,Barista Lead,8,24.00
+2026-10-24,Sat,Barista,18,21.00
+2026-10-24,Sat,Toast/Kitchen,9,21.00
+2026-10-24,Sat,Support,6,20.00
+2026-10-25,Sun,Barista Lead,8,24.00
+2026-10-25,Sun,Barista,19,21.00
+2026-10-25,Sun,Toast/Kitchen,8,21.00
+2026-10-25,Sun,Support,5,20.00
