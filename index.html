@@ -20,6 +20,7 @@ h2{font-size:15px;margin:24px 0 8px}.note{color:var(--mut);font-size:13px;margin
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--mut);font-weight:600;cursor:pointer;user-select:none}th:hover{color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 svg text{fill:var(--mut);font-size:11px}
 </style></head><body><main>
 <h1>Kaizen & Coffee · Operations</h1>
@@ -35,7 +36,7 @@ svg text{fill:var(--mut);font-size:11px}
 <script>
 const csv=t=>{const[h,...r]=t.trim().split('\n').map(l=>l.split(','));return r.map(c=>Object.fromEntries(h.map((k,i)=>[k,c[i]===''||isNaN(c[i])?c[i]:+c[i]])))};
 const M=csv(DATA.menu),S=csv(DATA.sales),L=csv(DATA.labor),MI=Object.fromEntries(M.map(m=>[m.item,m]));
-const P={food:.3,labor:.3,prime:.6,burden:.12,days:14,cat:'All',tab:'Overview'},ST={};
+const P={food:.3,labor:.3,prime:.6,burden:.12,days:14,cat:'All',tab:'Start here'},ST={menu:{k:'units',d:1}};
 const pct=v=>(v*100).toFixed(1)+'%',usd=v=>'$'+Math.round(v).toLocaleString(),usd2=v=>'$'+v.toFixed(2),n0=v=>Math.round(v).toLocaleString();
 const sum=(a,k)=>a.reduce((t,r)=>t+r[k],0),allDates=[...new Set(S.map(r=>r.date))].sort();
 const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -49,7 +50,7 @@ function calc(){ // same formulas as the Excel workbook
  const items=M.map(m=>{const a=sr.filter(r=>r.item===m.item),u=sum(a,'units_sold'),par=sum(a,'par_units'),w=sum(a,'units_wasted'),cm=m.price-m.unit_cost,out=a.filter(r=>r.stocked_out==='Y').length;
   return{item:m.item,category:m.category,price:m.price,cost:m.unit_cost,units:u,cm,fc:m.unit_cost/m.price,tcm:u*cm,waste:w,wcost:sum(a,'wcost'),wr:w/par,pv:(u-par)/par,out}});
  const U=sum(items,'units'),avg=sum(items,'tcm')/U,thr=.7/items.length;
- items.forEach(i=>{const pop=i.units/U>=thr,hi=i.cm>=avg;i.cls=pop?(hi?'Star':'Plowhorse'):(hi?'Puzzle':'Dog');i.flag=i.out/P.days>=.2?'Under-prepped':i.pv<-.35?'Over-prepped':'OK'});
+ items.forEach(i=>{const pop=i.units/U>=thr,hi=i.cm>=avg;i.cls=pop?(hi?'Winner':'Busy, low profit'):(hi?'Hidden gem':'Slow seller');i.flag=i.out/P.days>=.2?'Ran short':i.pv<-.35?'Over-made':'OK'});
  const T={sales:sum(days,'sales'),cogs:sum(days,'cogs'),labor:sum(days,'labor'),waste:sum(days,'waste'),hours:sum(days,'hours'),out:sum(days,'out')};
  return{days,items,T};
 }
@@ -60,27 +61,37 @@ function bars(days,k,t){const W=700,H=190,p=28,mx=Math.max(t,...days.map(d=>d[k]
 function table(id,cols,rows){const s=ST[id]||(ST[id]={});if(s.k)rows=[...rows].sort((a,b)=>(a[s.k]>b[s.k]?1:-1)*s.d);
  return`<div class="scroll"><table data-id="${id}"><thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]}${s.k===c[0]?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[3]?c[3](r):''}">${c[2]?c[2](r[c[0]]):r[c[0]]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 const catSel=()=>`<label style="margin-bottom:10px">Category<select id="cat">${['All',...new Set(M.map(m=>m.category))].map(c=>`<option ${c===P.cat?'selected':''}>${c}</option>`).join('')}</select></label>`;
-const flagCls=r=>r.flag==='Under-prepped'?'bad':r.flag==='Over-prepped'?'warn':'';
+const flagCls=r=>r.flag==='Ran short'?'bad':r.flag==='Over-made'?'warn':'';
 
+const hb=(rows,k,f,c)=>{const m=Math.max(...rows.map(x=>x[k]))||1;return rows.map(x=>`<div style="display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:10px;align-items:center;margin:7px 0"><span>${x.item}</span><span style="background:var(--line);border-radius:4px;height:10px"><i style="display:block;height:10px;width:${Math.max(2,x[k]/m*100)}%;background:var(--${c});border-radius:4px"></i></span><b>${f(x[k])}</b></div>`).join('')};
 const V={
+'Start here'(d){const{T,days,items}=d,p=(T.cogs+T.labor)/T.sales,U=sum(items,'units'),by=k=>[...items].sort((a,b)=>b[k]-a[k]),slow=[...items].sort((a,b)=>a.units-b.units).slice(0,5),
+ g=DOW.map(w=>{const x=days.filter(r=>r.dow===w);return x.length?{w,l:sum(x,'labor')/sum(x,'sales')}:null}).filter(Boolean),hi=g.reduce((a,b)=>b.l>a.l?b:a),lo=g.reduce((a,b)=>b.l<a.l?b:a),
+ keep=Math.round((1-p)*100),aim=Math.round((1-P.prime)*100),out=by('out').filter(i=>i.out).slice(0,4),card=(h,n,b)=>`<div class="card"><h2 style="margin-top:0">${h}</h2><p class="note">${n}</p>${b}</div>`;
+ return`<div class="card" style="margin-bottom:14px"><div class="k">For every $1 you sell, you keep about</div><div class="v ${keep<aim?'bad':'ok'}">${keep}¢</div><div class="s">after ingredients, waste and wages (before rent and other bills). Your goal: ${aim}¢ or more.</div></div>
+ <div class="two">${card('Slowest sellers','The 5 items fewest people ordered. Together just '+pct(sum(slow,'units')/U)+' of everything sold. Cut, bundle, or make fewer.',hb(slow,'units',v=>n0(v)+' sold','bad'))}
+ ${card('Biggest earners','Most profit after ingredients. Keep these stocked and promote them.',hb(by('tcm').slice(0,5),'tcm',usd,'ok'))}
+ ${card('Food we threw away','Cost of prepped items that did not sell. Make less of these.',hb(by('wcost').slice(0,4),'wcost',usd,'warn'))}
+ ${card('Ran out most often','Each sold-out day is a lost sale. Make a bit more of these.',out.length?hb(out,'out',v=>v+' days','bad'):'Nothing ran out.')}</div>
+ <p class="note" style="margin-top:14px"><b>Staffing:</b> wages take the biggest bite on ${hi.w} (${pct(hi.l)} of sales) and the smallest on ${lo.w} (${pct(lo.l)}). Details on the Labor tab.</p>`},
 Overview(d){const{T,days}=d,f=T.cogs/T.sales,l=T.labor/T.sales,p=f+l,a=vs(f,P.food),b=vs(l,P.labor),c=vs(p,P.prime);
- return`<div class="kpis">${kpi('Net sales',usd(T.sales),usd(T.sales/days.length)+' / day')}${kpi('Food cost %',pct(f),...a)}${kpi('Labor cost %',pct(l),...b)}${kpi('Prime cost %',pct(p),...c)}${kpi('Waste',usd(T.waste),pct(T.waste/T.sales)+' of sales')}${kpi('Items 86\'d',T.out,'item-days stocked out',T.out?'warn':'')}</div>
- <h2>Prime cost % by day</h2><p class="note">Red bars exceed the target. Prime cost = (food + waste + burdened labor) ÷ net sales.</p><div class="card">${bars(days,'p',P.prime)}</div>
- <h2>Daily detail</h2>${table('ov',[['date','Date'],['dow','Day'],['sales','Net sales',usd],['f','Food %',pct],['l','Labor %',pct],['p','Prime %',pct,r=>r.p>P.prime?'bad':''],['out','86\'d']],days)}`},
-Inventory(d){const it=d.items.filter(i=>P.cat==='All'||i.category===P.cat),u=it.filter(i=>i.flag==='Under-prepped').length,o=it.filter(i=>i.flag==='Over-prepped').length;
- return`<div class="kpis">${kpi('Under-prepped items',u,'86\'d on 20%+ of days',u?'bad':'')}${kpi('Over-prepped items',o,'sold >35% under par',o?'warn':'')}${kpi('Waste cost',usd(sum(it,'wcost')),'in selection')}</div>${catSel()}
- <p class="note">Par variance % = (sold − par) ÷ par. Par already carries a ~20% buffer, so only the extremes are flagged. Click a header to sort.</p>
- ${table('inv',[['item','Item'],['category','Category'],['pv','Par variance',pct],['wr','Waste rate',pct],['wcost','Waste $',usd2],['out','Days 86\'d'],['flag','Flag',null,flagCls]],it)}`},
+ return`<div class="kpis">${kpi('Net sales',usd(T.sales),usd(T.sales/days.length)+' / day')}${kpi('Ingredient cost',pct(f),...a)}${kpi('Labor cost',pct(l),...b)}${kpi('Food + labor cost',pct(p),...c)}${kpi('Waste',usd(T.waste),pct(T.waste/T.sales)+' of sales')}${kpi('Sold-out items',T.out,'times we ran out of something',T.out?'warn':'')}</div>
+ <h2>Food + labor cost by day</h2><p class="note">Ingredients (including waste) plus wages, as a % of sales. Red bars are above your target. Lower is better.</p><div class="card">${bars(days,'p',P.prime)}</div>
+ <h2>Daily detail</h2>${table('ov',[['date','Date'],['dow','Day'],['sales','Net sales',usd],['f','Ingredients %',pct],['l','Labor %',pct],['p','Food + labor %',pct,r=>r.p>P.prime?'bad':''],['out','Sold out']],days)}`},
+Inventory(d){const it=d.items.filter(i=>P.cat==='All'||i.category===P.cat),u=it.filter(i=>i.flag==='Ran short').length,o=it.filter(i=>i.flag==='Over-made').length;
+ return`<div class="kpis">${kpi('Items that ran short',u,'sold out on 20%+ of days',u?'bad':'')}${kpi('Items over-made',o,'lots left over',o?'warn':'')}${kpi('Waste cost',usd(sum(it,'wcost')),'in selection')}</div>${catSel()}
+ <p class="note"><b>Sold vs prepped:</b> 0% means you made what sold. −40% means 40% of what you prepped didn't sell. We prep ~20% extra on purpose, so only the extremes are flagged. Click a header to sort.</p>
+ ${table('inv',[['item','Item'],['category','Category'],['pv','Sold vs prepped',pct],['wr','Share thrown out',pct],['wcost','Waste $',usd2],['out','Days sold out'],['flag','Status',null,flagCls]],it)}`},
 Labor(d){const{T,days}=d,l=T.labor/T.sales,g=DOW.map(w=>{const x=days.filter(r=>r.dow===w);return x.length?{dow:w,sales:sum(x,'sales')/x.length,hours:sum(x,'hours')/x.length,l:sum(x,'labor')/sum(x,'sales'),sph:sum(x,'sales')/sum(x,'hours')}:null}).filter(Boolean),
  hi=g.reduce((a,b)=>b.l>a.l?b:a),lo=g.reduce((a,b)=>b.l<a.l?b:a);
- return`<div class="kpis">${kpi('Labor cost %',pct(l),...vs(l,P.labor))}${kpi('Sales per labor hour',usd2(T.sales/T.hours),n0(T.hours)+' hours')}${kpi('Days over target',days.filter(x=>x.l>P.labor).length,'of '+days.length,'warn')}</div>
+ return`<div class="kpis">${kpi('Labor cost',pct(l),...vs(l,P.labor))}${kpi('Sales per labor hour',usd2(T.sales/T.hours),n0(T.hours)+' hours')}${kpi('Days over target',days.filter(x=>x.l>P.labor).length,'of '+days.length,'warn')}</div>
  <p class="note"><b>${hi.dow}</b> runs ${pct(hi.l)} labor vs ${pct(lo.l)} on <b>${lo.dow}</b>. Staffing follows a weekday/weekend template, not demand.</p>
- <h2>Labor % by day</h2><div class="card">${bars(days,'l',P.labor)}</div><h2>By weekday (average)</h2>
+ <h2>Labor cost by day (% of sales)</h2><div class="card">${bars(days,'l',P.labor)}</div><h2>By weekday (average)</h2>
  ${table('lab',[['dow','Day'],['sales','Avg sales',usd],['hours','Avg hours',n0],['l','Labor %',pct,r=>r.l>P.labor?'bad':''],['sph','Sales / labor hr',usd2]],g)}`},
 Menu(d){const it=d.items.filter(i=>P.cat==='All'||i.category===P.cat),top=[...it].sort((a,b)=>b.tcm-a.tcm)[0];
- return`<div class="kpis">${kpi('Contribution margin',usd(sum(d.items,'tcm')),'price − unit cost, all sold')}${kpi('Avg CM per item',usd2(sum(d.items,'tcm')/sum(d.items,'units')))}${kpi('Top earner',top.item,usd(top.tcm)+' CM')}</div>${catSel()}
- <p class="note">Class compares each item with the whole menu: Star = popular + high margin · Plowhorse = popular, low margin · Puzzle = unpopular, high margin · Dog = neither.</p>
- ${table('menu',[['item','Item'],['category','Category'],['price','Price',usd2],['cost','Unit cost',usd2],['fc','Food cost %',pct],['cm','Unit CM',usd2],['units','Units',n0],['tcm','Total CM',usd],['cls','Class']],it)}`}};
+ return`<div class="kpis">${kpi('Profit after ingredients',usd(sum(d.items,'tcm')),'sales minus ingredient cost')}${kpi('Avg profit per item',usd2(sum(d.items,'tcm')/sum(d.items,'units')))}${kpi('Top earner',top.item,usd(top.tcm)+' profit')}</div>${catSel()}
+ <p class="note">Slowest sellers first; click any header to re-sort. <b>Winner</b> sells well and earns well · <b>Busy, low profit</b> sells a lot but keeps little (check price or cost) · <b>Hidden gem</b> earns well but few order it (promote it) · <b>Slow seller</b> few orders, low profit (cut, bundle or prep less).</p>
+ ${table('menu',[['item','Item'],['category','Category'],['price','Price',usd2],['cost','Unit cost',usd2],['fc','Ingredient %',pct],['cm','Profit / item',usd2],['units','Units',n0],['tcm','Total profit',usd],['cls','Type',null,r=>r.cls==='Slow seller'?'bad':r.cls==='Hidden gem'?'ok':'']],it)}`}};
 
 function render(){const d=calc();$('#nav').innerHTML=Object.keys(V).map(t=>`<button role="tab" aria-selected="${t===P.tab}">${t}</button>`).join('');$('#view').innerHTML=V[P.tab](d)}
 const $=s=>document.querySelector(s);
